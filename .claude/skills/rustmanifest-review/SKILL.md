@@ -9,8 +9,9 @@ description: >
   touch the outside world (fs, net, db, process, env, console, unsafe), ask
   what breaks if something changes, declare an effect boundary ("this module
   never does I/O"), ask what the code wants that it does not have yet, audit
-  why state is kept, onboard onto a crate, map architectural rot, or look up
-  structural facts ("who writes this field") — even if they do not name
+  why state is kept, onboard onto a crate, map architectural rot, look up
+  structural facts ("who writes this field"), or generate per-job CI
+  configuration for a Rust project — even if they do not name
   RustManifest. Prefer this skill over ad-hoc code reading for any Rust
   review, effect-tracing, impact, or architecture question in a workspace the
   engine can analyze.
@@ -89,6 +90,15 @@ findings are being hidden.
 `rustmanifest prescribe <paths> [--why]` prints the code the canonical form
 asks for and what it buys; `--why` adds the full derivation. Use it when the
 user wants the fix, not just the finding.
+
+### Generate CI configuration
+
+`rustmanifest-ci init --platform github|gitlab [--jobs a,b] [--force]`
+generates CI with one file per job (`fmt`, `clippy`, `test`, `coverage`,
+`audit`, `deny`, `versions`, `docs`); the main workflow keeps only triggers
+and job references, so `enable`/`disable --job <id>` toggle a job without
+touching its file and `list` shows each job's state. Use it when the user
+wants CI for a Rust project; full flag surface in `references/cli.md`.
 
 ## Reading the output
 

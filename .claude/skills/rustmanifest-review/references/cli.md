@@ -133,3 +133,26 @@ rustmanifest learn [PATHS]... [--clauses N] [--epochs N] [--seed N]
 
 Deterministic training (identical seeds yield identical clauses); output is an
 auditable JSON rule list of conventions learned from the codebase itself.
+
+# rustmanifest-ci — CI generator
+
+A separate binary that generates CI configuration from a job catalog; one
+file per job, the main workflow holds only triggers and job references.
+
+```
+rustmanifest-ci [-r ROOT] init --platform <github|gitlab> [--jobs a,b] [--force]
+rustmanifest-ci [-r ROOT] enable --job <id> [-p <github|gitlab>]
+rustmanifest-ci [-r ROOT] disable --job <id> [-p <github|gitlab>]
+rustmanifest-ci [-r ROOT] list [-p <github|gitlab>]
+```
+
+- `init` writes `.github/workflows/ci.yml` plus `_<job>.yml` per job (GitHub)
+  or `.gitlab-ci.yml` plus `.gitlab-ci/jobs/<job>.yml` (GitLab). Existing
+  files are never overwritten without `--force`; `--jobs` narrows the catalog,
+  which defaults to all of: `fmt`, `clippy`, `test`, `coverage`, `audit`,
+  `deny`, `versions`, `docs`.
+- `enable`/`disable` toggle a job by commenting its reference in the main
+  file; the job file itself stays untouched. Provider is detected from the
+  files present unless `-p` is given.
+- `list` prints every catalog job with its current state (enabled, disabled,
+  not generated).
