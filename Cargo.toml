@@ -12,6 +12,7 @@ members = [
   "crates/rustmanifest-mcp",
   "crates/rustmanifest-lsp",
   "crates/rustmanifest-cli",
+  "crates/rustmanifest-ci",
   "crates/rustmanifest-eval",
   "crates/rustmanifest-learn",
   "crates/rustmanifest-resolve",

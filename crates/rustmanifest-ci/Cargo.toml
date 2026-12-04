@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2026 RAprogramm <andrey.rozanov.vl@gmail.com>
+# SPDX-License-Identifier: MIT
+
+[package]
+name = "rustmanifest-ci"
+description = "Generate per-platform CI configurations with one file per job."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+readme = "README.md"
+categories = ["command-line-utilities", "development-tools"]
+keywords = ["rust", "ci", "generator", "workflow"]
+
+[lib]
+name = "rustmanifest_ci"
+path = "src/lib.rs"
+
+[[bin]]
+name = "rustmanifest-ci"
+path = "src/main.rs"
+
+[dependencies]
+clap = { workspace = true }
+masterror = { workspace = true }
+
+[dev-dependencies]
+assert_cmd = { workspace = true }
+predicates = { workspace = true }
+tempfile = { workspace = true }
+
+[lints]
+workspace = true
