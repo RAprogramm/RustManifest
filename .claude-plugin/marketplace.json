@@ -1,0 +1,26 @@
+{
+  "name": "rustmanifest",
+  "owner": {
+    "name": "RAprogramm"
+  },
+  "metadata": {
+    "description": "Marketplace for the RustManifest review engine",
+    "version": "0.1.0",
+    "repository": "https://github.com/RAprogramm/RustManifest",
+    "homepage": "https://github.com/RAprogramm/RustManifest"
+  },
+  "plugins": [
+    {
+      "name": "rustmanifest-review",
+      "source": "./",
+      "description": "Fact-based Rust code review with the RustManifest engine: findings with rule ids and rationale, effect tracing, project overviews.",
+      "version": "0.1.0",
+      "keywords": [
+        "rust",
+        "code-review",
+        "static-analysis",
+        "security"
+      ]
+    }
+  ]
+}

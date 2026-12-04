@@ -1,0 +1,14 @@
+{
+  "name": "rustmanifest-review",
+  "description": "Fact-based Rust code review with the RustManifest engine",
+  "version": "0.1.0",
+  "author": {
+    "name": "RAprogramm"
+  },
+  "homepage": "https://github.com/RAprogramm/RustManifest",
+  "repository": "https://github.com/RAprogramm/RustManifest",
+  "license": "MIT",
+  "skills": [
+    "./.claude/skills/rustmanifest-review"
+  ]
+}
