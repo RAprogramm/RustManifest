@@ -1,15 +1,19 @@
 ---
 name: rustmanifest-review
 description: >
-  Fact-based Rust code review with the RustManifest engine (the `rustmanifest`
-  CLI and its MCP server). Use whenever the user asks to review Rust code, audit
-  a Rust crate for quality, security or performance problems, explain a review
-  finding or an `RM-*` rule, summarize what a Rust project does or how it is
-  structured, trace which functions touch the outside world (fs, net, db,
-  process, env, console, unsafe), or asks why something was flagged or
-  suppressed — even if they do not name RustManifest. Prefer this skill over
-  ad-hoc code reading for any Rust review, effect-tracing, or architecture
-  question in a workspace the engine can analyze.
+  Fact-based Rust code review and codebase intelligence with the RustManifest
+  engine (the `rustmanifest` CLI and its MCP server). Use whenever the user
+  asks to review Rust code, audit a Rust crate for quality, security or
+  performance problems, explain a review finding or an `RM-*` rule, summarize
+  what a Rust project does or how it is structured, trace which functions
+  touch the outside world (fs, net, db, process, env, console, unsafe), ask
+  what breaks if something changes, declare an effect boundary ("this module
+  never does I/O"), ask what the code wants that it does not have yet, audit
+  why state is kept, onboard onto a crate, map architectural rot, or look up
+  structural facts ("who writes this field") — even if they do not name
+  RustManifest. Prefer this skill over ad-hoc code reading for any Rust
+  review, effect-tracing, impact, or architecture question in a workspace the
+  engine can analyze.
 ---
 
 # RustManifest review
@@ -93,6 +97,26 @@ Findings are a JSON array; each element has `rule-id`, `severity`,
 of `{fact, reason}` steps. Full field guide, severity ladder, rule-category
 map, and the report template: `references/reporting.md`.
 
+## Code-backed workflows
+
+Bundled scripts wrap the engine for questions beyond review; each prints
+fact-grounded output the reader can re-verify. Full instructions for each
+live in `references/workflows.md` — read the matching section before first
+use of a script:
+
+- `scripts/blast_radius.py FUNCTION [PATH]` — what breaks if it changes
+  (reverse call graph, transitive effects).
+- `scripts/check_boundaries.py PATH --forbid fs,net` — effect-boundary
+  gate; exit 0/1 makes it CI-shaped.
+- `scripts/intent_radar.py PATH...` — features the code already asks for
+  (drives `rustmanifest-mcp` over stdio).
+- `scripts/store_candidates.py PATH` — write-target enumeration to feed
+  `why_kept` audits.
+- `scripts/tour.py PATH` — onboarding tour (`meaning` + `graph` + `overview`).
+- `scripts/swamp_map.py PATH` — cycles, god-types, contended state, layers.
+- `scripts/kb_query.py who-writes FIELD PATH` — fact lookups
+  (`who-writes`, `who-reads`, `who-calls`, `what-calls`, `effects`, `role`).
+
 ## Reference files
 
 - `references/cli.md` — every subcommand, flag, and output format, with
@@ -100,6 +124,8 @@ map, and the report template: `references/reporting.md`.
   (`coverage`, `learn`, `report`) or when a flag is unclear.
 - `references/mcp-tools.md` — the MCP tool surface and when to prefer each
   tool over its CLI equivalent.
+- `references/workflows.md` — detailed workflow, reporting, and honesty
+  boundaries for each bundled script.
 
 ## Deeper context
 
