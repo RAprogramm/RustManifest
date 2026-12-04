@@ -1,5 +1,6 @@
 .opencode/
-.claude/
+.claude/*
+!.claude/skills/
 /target
 **/*.rs.bk
 *.swp

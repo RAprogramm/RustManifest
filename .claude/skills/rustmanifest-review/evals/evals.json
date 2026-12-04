@@ -1,0 +1,23 @@
+{
+  "skill_name": "rustmanifest-review",
+  "evals": [
+    {
+      "id": 0,
+      "prompt": "Review crates/rustmanifest-report for problems and give me a prioritized list with rule ids and locations.",
+      "expected_output": "A report generated from real `rustmanifest check` output: findings counted by severity, each cited with rule id and file location, no invented findings, long tails grouped.",
+      "files": []
+    },
+    {
+      "id": 1,
+      "prompt": "Which functions in crates/rustmanifest-cli actually touch the filesystem or spawn processes? Show me the evidence.",
+      "expected_output": "A list of functions with fs/process effects backed by engine output (`facts`/`ask`), each with the recorded fact as evidence, not hand-waved reading.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Explain what RM-STRUCT-008 wants and why; then list everywhere it fires in crates/rustmanifest-cli.",
+      "expected_output": "The `explain` output for RM-STRUCT-008 (severity, tier, rationale, methodology excerpt) quoted accurately, plus the exact occurrences from a single-rule run over the crate.",
+      "files": []
+    }
+  ]
+}
