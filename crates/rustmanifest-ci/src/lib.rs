@@ -36,11 +36,13 @@
 pub mod actions;
 pub mod args;
 pub mod catalog;
+pub mod context;
 pub mod error;
 pub mod files;
 pub mod github;
 pub mod gitlab;
 pub mod header;
+pub mod manifest;
 pub mod render;
 pub mod run;
 

@@ -3,17 +3,21 @@
 
 //! Single source of truth for generated checks and their commands.
 
+use clap::ValueEnum;
+
 /// Rust toolchain used by a check.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Toolchain {
     /// The current stable toolchain.
     Stable,
     /// The nightly toolchain.
-    Nightly
+    Nightly,
+    /// The version declared as `rust-version` in `Cargo.toml`.
+    Msrv
 }
 
 impl Toolchain {
-    /// Returns the name accepted by `rustup`.
+    /// Returns the toolchain name; `Msrv` resolves through the manifest.
     ///
     /// # Example
     ///
@@ -21,12 +25,46 @@ impl Toolchain {
     /// use rustmanifest_ci::catalog::Toolchain;
     ///
     /// assert_eq!(Toolchain::Stable.as_str(), "stable");
+    /// assert_eq!(Toolchain::Nightly.as_str(), "nightly");
+    /// assert_eq!(Toolchain::Msrv.as_str(), "msrv");
     /// ```
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Stable => "stable",
-            Self::Nightly => "nightly"
+            Self::Nightly => "nightly",
+            Self::Msrv => "msrv"
+        }
+    }
+}
+
+/// Logical group used for filtering jobs in the CLI.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum Group {
+    /// Code quality and correctness checks.
+    Code,
+    /// Security and supply-chain checks.
+    Security,
+    /// Repository and CI infrastructure checks.
+    Infra
+}
+
+impl Group {
+    /// Returns the stable CLI/display name of the group.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// use rustmanifest_ci::catalog::Group;
+    ///
+    /// assert_eq!(Group::Code.as_str(), "code");
+    /// ```
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Code => "code",
+            Self::Security => "security",
+            Self::Infra => "infra"
         }
     }
 }
@@ -35,11 +73,13 @@ impl Toolchain {
 #[derive(Debug)]
 pub struct CommandSpec {
     /// Executable or script path.
-    pub program: &'static str,
+    pub program:     &'static str,
     /// Arguments passed to the executable, in order.
-    pub args:    &'static [&'static str],
+    pub args:        &'static [&'static str],
     /// Environment variables set for this command only.
-    pub env:     &'static [(&'static str, &'static str)]
+    pub env:         &'static [(&'static str, &'static str)],
+    /// Skip this command when generating GitLab CI.
+    pub github_only: bool
 }
 
 /// Declarative definition of one CI check.
@@ -49,6 +89,8 @@ pub struct JobSpec {
     pub id:              &'static str,
     /// Human-readable job title.
     pub title:           &'static str,
+    /// Logical group used for CLI filtering.
+    pub group:           Group,
     /// Stage used by GitLab CI.
     pub stage:           &'static str,
     /// Toolchain installed before the check runs.
@@ -71,7 +113,17 @@ const fn cargo(args: &'static [&'static str]) -> CommandSpec {
     CommandSpec {
         program: "cargo",
         args,
-        env: &[]
+        env: &[],
+        github_only: false
+    }
+}
+
+const fn tool(program: &'static str, args: &'static [&'static str]) -> CommandSpec {
+    CommandSpec {
+        program,
+        args,
+        env: &[],
+        github_only: false
     }
 }
 
@@ -88,6 +140,7 @@ pub static JOBS: &[JobSpec] = &[
     JobSpec {
         id:              "fmt",
         title:           "Format",
+        group:           Group::Code,
         stage:           "check",
         toolchain:       Toolchain::Nightly,
         components:      &["rustfmt"],
@@ -100,6 +153,7 @@ pub static JOBS: &[JobSpec] = &[
     JobSpec {
         id:              "clippy",
         title:           "Clippy",
+        group:           Group::Code,
         stage:           "check",
         toolchain:       Toolchain::Stable,
         components:      &["clippy"],
@@ -124,11 +178,15 @@ pub static JOBS: &[JobSpec] = &[
     JobSpec {
         id:              "test",
         title:           "Tests",
+        group:           Group::Code,
         stage:           "test",
         toolchain:       Toolchain::Stable,
         components:      &[],
-        install_tools:   &[],
-        commands:        &[cargo(&["test", "--workspace", "--all-features"])],
+        install_tools:   &["cargo-nextest"],
+        commands:        &[
+            cargo(&["nextest", "run", "--all-features"]),
+            cargo(&["test", "--doc", "--all-features"])
+        ],
         audit_action:    false,
         upload_coverage: false,
         matrix:          true
@@ -136,6 +194,7 @@ pub static JOBS: &[JobSpec] = &[
     JobSpec {
         id:              "coverage",
         title:           "Coverage",
+        group:           Group::Code,
         stage:           "test",
         toolchain:       Toolchain::Stable,
         components:      &["llvm-tools-preview"],
@@ -155,6 +214,7 @@ pub static JOBS: &[JobSpec] = &[
     JobSpec {
         id:              "audit",
         title:           "Security Audit",
+        group:           Group::Security,
         stage:           "check",
         toolchain:       Toolchain::Stable,
         components:      &[],
@@ -167,6 +227,7 @@ pub static JOBS: &[JobSpec] = &[
     JobSpec {
         id:              "deny",
         title:           "Dependency Policy",
+        group:           Group::Security,
         stage:           "check",
         toolchain:       Toolchain::Stable,
         components:      &[],
@@ -177,20 +238,89 @@ pub static JOBS: &[JobSpec] = &[
         matrix:          false
     },
     JobSpec {
-        id:              "versions",
-        title:           "Versions",
+        id:              "reuse",
+        title:           "Licensing",
+        group:           Group::Infra,
+        stage:           "check",
+        toolchain:       Toolchain::Stable,
+        components:      &[],
+        install_tools:   &["uv"],
+        commands:        &[tool("uvx", &["reuse", "lint"])],
+        audit_action:    false,
+        upload_coverage: false,
+        matrix:          false
+    },
+    JobSpec {
+        id:              "lint-config",
+        title:           "Lint CI Configuration",
+        group:           Group::Infra,
+        stage:           "check",
+        toolchain:       Toolchain::Stable,
+        components:      &[],
+        install_tools:   &["uv", "zizmor"],
+        commands:        &[
+            CommandSpec {
+                program:     "zizmor",
+                args:        &["{workflow}"],
+                env:         &[],
+                github_only: true
+            },
+            tool("uvx", &["yamllint", "{workflow}"])
+        ],
+        audit_action:    false,
+        upload_coverage: false,
+        matrix:          false
+    },
+    JobSpec {
+        id:              "release-build",
+        title:           "Release Build",
+        group:           Group::Infra,
+        stage:           "build",
+        toolchain:       Toolchain::Stable,
+        components:      &[],
+        install_tools:   &[],
+        commands:        &[cargo(&["build", "--release", "--all-features"])],
+        audit_action:    false,
+        upload_coverage: false,
+        matrix:          false
+    },
+    JobSpec {
+        id:              "self-analysis",
+        title:           "Self Analysis",
+        group:           Group::Infra,
         stage:           "check",
         toolchain:       Toolchain::Stable,
         components:      &[],
         install_tools:   &[],
-        commands:        &[
-            cargo(&["build", "-p", "rustmanifest-cli"]),
-            CommandSpec {
-                program: "./target/debug/rustmanifest",
-                args:    &["versions", "."],
-                env:     &[]
-            }
-        ],
+        commands:        &[cargo(&[
+            "run", "--bin", "{binary}", "--", "check", "crates", "--format", "json"
+        ])],
+        audit_action:    false,
+        upload_coverage: false,
+        matrix:          false
+    },
+    JobSpec {
+        id:              "versions",
+        title:           "Versions",
+        group:           Group::Infra,
+        stage:           "check",
+        toolchain:       Toolchain::Stable,
+        components:      &[],
+        install_tools:   &[],
+        commands:        &[cargo(&["run", "--bin", "{binary}", "--", "versions", "."])],
+        audit_action:    false,
+        upload_coverage: false,
+        matrix:          false
+    },
+    JobSpec {
+        id:              "msrv",
+        title:           "MSRV",
+        group:           Group::Code,
+        stage:           "check",
+        toolchain:       Toolchain::Msrv,
+        components:      &[],
+        install_tools:   &[],
+        commands:        &[cargo(&["check", "--workspace", "--all-features"])],
         audit_action:    false,
         upload_coverage: false,
         matrix:          false
@@ -198,14 +328,16 @@ pub static JOBS: &[JobSpec] = &[
     JobSpec {
         id:              "docs",
         title:           "Documentation",
+        group:           Group::Code,
         stage:           "check",
         toolchain:       Toolchain::Stable,
         components:      &[],
         install_tools:   &[],
         commands:        &[CommandSpec {
-            program: "cargo",
-            args:    &["doc", "--workspace", "--all-features", "--no-deps"],
-            env:     &[("RUSTDOCFLAGS", "-D warnings")]
+            program:     "cargo",
+            args:        &["doc", "--workspace", "--all-features", "--no-deps"],
+            env:         &[("RUSTDOCFLAGS", "-D warnings")],
+            github_only: false
         }],
         audit_action:    false,
         upload_coverage: false,
@@ -243,7 +375,7 @@ pub fn all_ids() -> impl Iterator<Item = &'static str> {
 
 #[cfg(test)]
 mod tests {
-    use super::{JOBS, all_ids, find};
+    use super::{JOBS, Toolchain, all_ids, find};
 
     #[test]
     fn every_job_has_distinct_id_and_a_command() {
@@ -264,9 +396,21 @@ mod tests {
     }
 
     #[test]
+    fn msrv_job_reads_toolchain_from_manifest() {
+        assert_eq!(find("msrv").map(|job| job.toolchain), Some(Toolchain::Msrv));
+    }
+
+    #[test]
     fn unknown_job_is_not_found() {
         assert!(find("nonexistent").is_none());
         assert!(all_ids().all(|id| find(id).is_some()));
+    }
+
+    #[test]
+    fn toolchain_as_str_covers_every_variant() {
+        assert_eq!(Toolchain::Stable.as_str(), "stable");
+        assert_eq!(Toolchain::Nightly.as_str(), "nightly");
+        assert_eq!(Toolchain::Msrv.as_str(), "msrv");
     }
 
     #[test]
@@ -275,5 +419,15 @@ mod tests {
         assert_eq!(command.program, "cargo");
         assert_eq!(command.args, &["test"]);
         assert_eq!(command.env, []);
+        assert!(!command.github_only);
+    }
+
+    #[test]
+    fn tool_helper_produces_a_command() {
+        let command = super::tool("uvx", &["reuse", "lint"]);
+        assert_eq!(command.program, "uvx");
+        assert_eq!(command.args, &["reuse", "lint"]);
+        assert_eq!(command.env, []);
+        assert!(!command.github_only);
     }
 }

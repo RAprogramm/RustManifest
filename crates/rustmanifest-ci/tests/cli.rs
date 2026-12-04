@@ -80,7 +80,7 @@ fn github_job_can_be_disabled_and_enabled() {
         .args(["list"])
         .assert()
         .success()
-        .stdout(predicate::str::contains("coverage\tdisabled"));
+        .stdout(predicate::str::contains("coverage\tcode\tdisabled"));
     in_dir(&dir)
         .args(["enable", "--job", "coverage"])
         .assert()
@@ -125,7 +125,7 @@ fn gitlab_job_can_be_enabled_with_explicit_platform() {
         .args(["list", "--platform", "gitlab"])
         .assert()
         .success()
-        .stdout(predicate::str::contains("deny\tdisabled"));
+        .stdout(predicate::str::contains("deny\tsecurity\tdisabled"));
     in_dir(&dir)
         .args(["enable", "--job", "deny", "--platform", "gitlab"])
         .assert()
@@ -165,12 +165,12 @@ fn init_without_jobs_generates_the_whole_catalog() {
         .assert()
         .success();
     let main = fs::read_to_string(dir.path().join(".github/workflows/ci.yml")).unwrap();
-    assert_eq!(main.matches("    uses: ").count(), 8);
+    assert_eq!(main.matches("    uses: ").count(), 13);
     assert_eq!(
         fs::read_dir(dir.path().join(".github/workflows"))
             .unwrap()
             .count(),
-        9
+        14
     );
 }
 
@@ -211,4 +211,25 @@ fn unknown_job_and_missing_config_are_rejected() {
         .assert()
         .failure()
         .code(2);
+}
+
+#[test]
+fn init_and_list_can_filter_by_group() {
+    let dir = TempDir::new().unwrap();
+    in_dir(&dir)
+        .arg("init")
+        .args(["--platform", "github", "--group", "security"])
+        .assert()
+        .success();
+    let main = fs::read_to_string(dir.path().join(".github/workflows/ci.yml")).unwrap();
+    assert!(main.contains("_audit.yml"));
+    assert!(main.contains("_deny.yml"));
+    assert!(!main.contains("_fmt.yml"));
+    in_dir(&dir)
+        .args(["list", "--group", "security"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("audit\tsecurity\tenabled"))
+        .stdout(predicate::str::contains("deny\tsecurity\tenabled"))
+        .stdout(predicate::str::contains("fmt\tcode").not());
 }

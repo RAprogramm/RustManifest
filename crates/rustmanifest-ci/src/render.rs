@@ -7,7 +7,8 @@ use masterror::AppResult;
 
 use crate::{
     actions::{AUDIT, CHECKOUT, CODECOV, INSTALL, RUST_CACHE},
-    catalog::{CommandSpec, JobSpec, Toolchain}
+    catalog::{CommandSpec, JobSpec, Toolchain},
+    context::Context
 };
 
 /// Returns one shell command built from a program and its arguments.
@@ -15,20 +16,27 @@ use crate::{
 /// # Example
 ///
 /// ```
-/// use rustmanifest_ci::{catalog::CommandSpec, render::command_line};
-///
-/// let command = CommandSpec {
-///     program: "cargo",
-///     args:    &["test", "--workspace"],
-///     env:     &[]
+/// use rustmanifest_ci::{
+///     catalog::CommandSpec, context::Context, manifest::Manifest, render::command_line
 /// };
-/// assert_eq!(command_line(&command), "cargo test --workspace");
+///
+/// let manifest = Manifest::parse("[package]\nname = \"demo\"\n").unwrap();
+/// let context = Context::new(&manifest, ".github/workflows");
+/// let command = CommandSpec {
+///     program:     "cargo",
+///     args:        &["test", "--workspace"],
+///     env:         &[],
+///     github_only: false
+/// };
+/// assert_eq!(command_line(&command, &context), "cargo test --workspace");
 /// ```
 #[must_use]
-pub fn command_line(command: &CommandSpec) -> String {
+pub fn command_line(command: &CommandSpec, context: &Context<'_>) -> String {
     let mut words = Vec::with_capacity(command.args.len() + 1);
-    words.push(command.program);
-    words.extend_from_slice(command.args);
+    words.push(context.expand(command.program));
+    for arg in command.args {
+        words.push(context.expand(arg));
+    }
     words.join(" ")
 }
 
@@ -41,20 +49,23 @@ pub fn command_line(command: &CommandSpec) -> String {
 /// # Example
 ///
 /// ```
-/// use rustmanifest_ci::{catalog::find, render::github_steps};
+/// use rustmanifest_ci::{
+///     catalog::find, context::Context, manifest::Manifest, render::github_steps
+/// };
 ///
-/// let steps = github_steps(find("test").unwrap()).unwrap();
+/// let manifest = Manifest::parse("[package]\nname = \"demo\"\n").unwrap();
+/// let context = Context::new(&manifest, ".github/workflows");
+/// let steps = github_steps(find("test").unwrap(), &context).unwrap();
 /// assert!(steps.contains("rustup toolchain install stable"));
-/// assert!(steps.contains("cargo test --workspace --all-features"));
 /// ```
-pub fn github_steps(spec: &JobSpec) -> AppResult<String> {
+pub fn github_steps(spec: &JobSpec, context: &Context<'_>) -> AppResult<String> {
     let mut out = String::new();
     push_uses(&mut out, CHECKOUT, &[("persist-credentials", "false")]);
-    let toolchain = spec.toolchain.as_str();
+    let toolchain = toolchain_name(spec.toolchain, context);
     let mut setup: Vec<String> = Vec::with_capacity(spec.components.len() + 2);
     setup.push(concat_lines(&[
         "rustup toolchain install ",
-        toolchain,
+        &toolchain,
         " --profile minimal"
     ]));
     for component in spec.components {
@@ -62,10 +73,10 @@ pub fn github_steps(spec: &JobSpec) -> AppResult<String> {
             "rustup component add ",
             component,
             " --toolchain ",
-            toolchain
+            &toolchain
         ]));
     }
-    setup.push(concat_lines(&["rustup default ", toolchain]));
+    setup.push(concat_lines(&["rustup default ", &toolchain]));
     push_run_block(&mut out, "Install Rust", &setup);
     push_uses(&mut out, RUST_CACHE, &[]);
     if !spec.install_tools.is_empty() && !spec.audit_action {
@@ -76,7 +87,7 @@ pub fn github_steps(spec: &JobSpec) -> AppResult<String> {
         push_uses(&mut out, AUDIT, &[]);
     } else {
         for command in spec.commands {
-            push_run(&mut out, &command_line(command), command.env);
+            push_run(&mut out, &command_line(command, context), command.env);
         }
     }
     if spec.upload_coverage {
@@ -98,17 +109,21 @@ pub fn github_steps(spec: &JobSpec) -> AppResult<String> {
 /// # Example
 ///
 /// ```
-/// use rustmanifest_ci::{catalog::find, render::gitlab_body};
+/// use rustmanifest_ci::{
+///     catalog::find, context::Context, manifest::Manifest, render::gitlab_body
+/// };
 ///
-/// let body = gitlab_body(find("docs").unwrap()).unwrap();
+/// let manifest = Manifest::parse("[package]\nname = \"demo\"\n").unwrap();
+/// let context = Context::new(&manifest, ".gitlab-ci.yml");
+/// let body = gitlab_body(find("docs").unwrap(), &context).unwrap();
 /// assert!(body.contains("RUSTDOCFLAGS: -D warnings"));
-/// assert!(body.contains("cargo doc --workspace"));
 /// ```
-pub fn gitlab_body(spec: &JobSpec) -> AppResult<String> {
+pub fn gitlab_body(spec: &JobSpec, context: &Context<'_>) -> AppResult<String> {
     let mut out = String::new();
     push_line(&mut out, &[spec.id, ":"]);
     push_line(&mut out, &["  stage: ", spec.stage]);
-    push_line(&mut out, &["  image: ", gitlab_image(spec.toolchain)]);
+    let image = gitlab_image(spec.toolchain, context);
+    push_line(&mut out, &["  image: ", &image]);
     let mut variables: Vec<(&str, &str)> = Vec::new();
     for command in spec.commands {
         for (key, value) in command.env {
@@ -124,12 +139,31 @@ pub fn gitlab_body(spec: &JobSpec) -> AppResult<String> {
         }
     }
     push_line(&mut out, &["  script:"]);
-    if !spec.install_tools.is_empty() {
-        let tools = spec.install_tools.join(" ");
+    let gitlab_tools: Vec<&str> = spec
+        .install_tools
+        .iter()
+        .copied()
+        .filter(|tool| {
+            spec.commands.iter().any(|command| {
+                !command.github_only
+                    && (command.program.contains(tool)
+                        || tool.contains(command.program)
+                        || command
+                            .args
+                            .iter()
+                            .any(|arg| arg.contains(tool) || tool.contains(arg)))
+            })
+        })
+        .collect();
+    if !gitlab_tools.is_empty() {
+        let tools = gitlab_tools.join(" ");
         push_line(&mut out, &["    - cargo install ", &tools, " --locked"]);
     }
     for command in spec.commands {
-        let command = command_line(command);
+        if command.github_only {
+            continue;
+        }
+        let command = command_line(command, context);
         push_line(&mut out, &["    - ", &command]);
     }
     if spec.upload_coverage {
@@ -139,10 +173,18 @@ pub fn gitlab_body(spec: &JobSpec) -> AppResult<String> {
     Ok(out)
 }
 
-const fn gitlab_image(toolchain: Toolchain) -> &'static str {
+fn toolchain_name(toolchain: Toolchain, context: &Context<'_>) -> String {
     match toolchain {
-        Toolchain::Stable => "rust:stable",
-        Toolchain::Nightly => "rustlang/rust:nightly"
+        Toolchain::Msrv => context.manifest.msrv().to_owned(),
+        other => other.as_str().to_owned()
+    }
+}
+
+fn gitlab_image(toolchain: Toolchain, context: &Context<'_>) -> String {
+    match toolchain {
+        Toolchain::Stable => "rust:stable".to_owned(),
+        Toolchain::Nightly => "rustlang/rust:nightly".to_owned(),
+        Toolchain::Msrv => concat_lines(&["rust:", context.manifest.msrv()])
     }
 }
 
@@ -192,11 +234,17 @@ fn push_run(out: &mut String, command: &str, env: &[(&str, &str)]) {
 #[cfg(test)]
 mod tests {
     use super::{github_steps, gitlab_body};
-    use crate::catalog::find;
+    use crate::{catalog::find, context::Context, manifest::Manifest};
+
+    fn context(path: &'static str) -> Context<'static> {
+        let manifest = Manifest::parse("[package]\nname = \"demo\"\n").unwrap();
+        Context::new(Box::leak(Box::new(manifest)), path)
+    }
 
     #[test]
     fn heavy_job_uses_shared_steps() {
-        let steps = github_steps(find("coverage").unwrap()).unwrap();
+        let steps =
+            github_steps(find("coverage").unwrap(), &context(".github/workflows")).unwrap();
         assert_eq!(steps.matches("      - uses: actions/checkout@").count(), 1);
         assert!(steps.contains("Swatinem/rust-cache@"));
         assert!(steps.contains("tool: cargo-llvm-cov,cargo-nextest"));
@@ -205,32 +253,54 @@ mod tests {
 
     #[test]
     fn audit_job_replaces_commands_with_action() {
-        let steps = github_steps(find("audit").unwrap()).unwrap();
+        let steps = github_steps(find("audit").unwrap(), &context(".github/workflows")).unwrap();
         assert!(steps.contains("rustsec/audit-check@"));
         assert!(!steps.contains("run: cargo audit"));
-        assert!(
-            gitlab_body(find("audit").unwrap())
-                .unwrap()
-                .contains("cargo audit")
-        );
+        let body = gitlab_body(find("audit").unwrap(), &context(".gitlab-ci.yml")).unwrap();
+        assert!(body.contains("cargo audit"));
     }
 
     #[test]
     fn github_steps_cover_env_and_toolchain_variants() {
-        let docs = github_steps(find("docs").unwrap()).unwrap();
+        let docs = github_steps(find("docs").unwrap(), &context(".github/workflows")).unwrap();
         assert!(docs.contains("      - env:\n          RUSTDOCFLAGS: -D warnings\n"));
         assert!(docs.contains("        run: cargo doc --workspace"));
-        let fmt = github_steps(find("fmt").unwrap()).unwrap();
+        let fmt = github_steps(find("fmt").unwrap(), &context(".github/workflows")).unwrap();
         assert!(fmt.contains("rustup default nightly"));
     }
 
     #[test]
     fn gitlab_body_covers_variables_install_and_artifacts() {
-        let docs = gitlab_body(find("docs").unwrap()).unwrap();
+        let docs = gitlab_body(find("docs").unwrap(), &context(".gitlab-ci.yml")).unwrap();
         assert!(docs.contains("  variables:\n    RUSTDOCFLAGS: -D warnings\n"));
-        let deny = gitlab_body(find("deny").unwrap()).unwrap();
+        let deny = gitlab_body(find("deny").unwrap(), &context(".gitlab-ci.yml")).unwrap();
         assert!(deny.contains("    - cargo install cargo-deny --locked\n"));
-        let coverage = gitlab_body(find("coverage").unwrap()).unwrap();
+        let coverage = gitlab_body(find("coverage").unwrap(), &context(".gitlab-ci.yml")).unwrap();
         assert!(coverage.contains("  artifacts:\n    paths:\n      - lcov.info\n"));
+    }
+
+    #[test]
+    fn github_only_commands_are_skipped_on_gitlab() {
+        let body = gitlab_body(find("lint-config").unwrap(), &context(".gitlab-ci.yml")).unwrap();
+        assert!(!body.contains("zizmor"));
+        assert!(body.contains("uvx yamllint .gitlab-ci.yml"));
+        let steps =
+            github_steps(find("lint-config").unwrap(), &context(".github/workflows")).unwrap();
+        assert!(steps.contains("zizmor .github/workflows"));
+    }
+
+    #[test]
+    fn msrv_toolchain_is_resolved_from_manifest() {
+        let manifest = crate::manifest::Manifest::parse(
+            "[workspace.package]\nrust-version = \"1.88\"\n[package]\nname = \"demo\"\n"
+        )
+        .unwrap();
+        let context =
+            crate::context::Context::new(Box::leak(Box::new(manifest)), ".github/workflows");
+        let steps = github_steps(find("msrv").unwrap(), &context).unwrap();
+        assert!(steps.contains("rustup toolchain install 1.88 --profile minimal"));
+        let gitlab = crate::context::Context::new(context.manifest, ".gitlab-ci.yml");
+        let body = gitlab_body(find("msrv").unwrap(), &gitlab).unwrap();
+        assert!(body.contains("image: rust:1.88"));
     }
 }

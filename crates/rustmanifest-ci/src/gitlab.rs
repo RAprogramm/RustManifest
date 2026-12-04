@@ -7,7 +7,10 @@ use std::{fmt::Write as _, path::PathBuf};
 
 use masterror::{AppResult, ResultExt as _};
 
-use crate::{catalog, error::CiError, header::GENERATED_HEADER, render};
+use crate::{
+    catalog, context::Context, error::CiError, header::GENERATED_HEADER, manifest::Manifest,
+    render
+};
 
 /// Directory holding generated GitLab CI job files.
 pub const JOB_DIR: &str = ".gitlab-ci/jobs";
@@ -116,25 +119,36 @@ pub fn render_main(jobs: &[&str]) -> AppResult<String> {
 /// # Example
 ///
 /// ```
-/// use rustmanifest_ci::gitlab::render_job;
+/// use rustmanifest_ci::{gitlab::render_job, manifest::Manifest};
 ///
-/// assert!(render_job("test").unwrap().contains("stage: test"));
-/// assert!(render_job("missing").is_err());
+/// let manifest = Manifest::parse("[package]\nname = \"demo\"\n").unwrap();
+/// assert!(
+///     render_job("test", &manifest)
+///         .unwrap()
+///         .contains("stage: test")
+/// );
+/// assert!(render_job("missing", &manifest).is_err());
 /// ```
-pub fn render_job(job: &str) -> AppResult<String> {
+pub fn render_job(job: &str, manifest: &Manifest) -> AppResult<String> {
     let spec = catalog::find(job).ok_or_else(|| CiError::UnknownJob {
         name: job.to_owned()
     })?;
     let mut out = String::with_capacity(1024);
     out.push_str(GENERATED_HEADER);
     out.push('\n');
-    out.push_str(&render::gitlab_body(spec)?);
+    let context = Context::new(manifest, MAIN_FILE);
+    out.push_str(&render::gitlab_body(spec, &context)?);
     Ok(out)
 }
 
 #[cfg(test)]
 mod tests {
     use super::{job_path, marker, render_job, render_main};
+    use crate::manifest::Manifest;
+
+    fn manifest() -> Manifest {
+        Manifest::parse("[package]\nname = \"demo\"\n").unwrap()
+    }
 
     #[test]
     fn main_pipeline_includes_each_job_once() {
@@ -145,15 +159,16 @@ mod tests {
 
     #[test]
     fn job_file_has_a_stage_and_a_script() {
-        let text = render_job("test").unwrap();
+        let text = render_job("test", &manifest()).unwrap();
         assert!(text.contains("stage: test"));
-        assert!(text.contains("cargo test"));
+        assert!(text.contains("cargo nextest run"));
+        assert!(text.contains("cargo test --doc"));
     }
 
     #[test]
     fn unknown_jobs_are_rejected() {
         assert!(render_main(&["nope"]).is_err());
-        assert!(render_job("nope").is_err());
+        assert!(render_job("nope", &manifest()).is_err());
         assert!(job_path("nope").is_err());
         assert_eq!(marker("fmt"), "- local: '.gitlab-ci/jobs/fmt.yml'");
     }

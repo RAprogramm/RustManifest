@@ -7,6 +7,8 @@ use std::path::PathBuf;
 
 use clap::{Parser, Subcommand, ValueEnum};
 
+use crate::catalog::Group;
+
 /// Top-level arguments of the `rustmanifest-ci` binary.
 ///
 /// # Example
@@ -68,6 +70,10 @@ pub struct InitArgs {
     #[arg(long, value_delimiter = ',')]
     pub jobs: Vec<String>,
 
+    /// Comma-separated job groups; merged with --jobs when both are set.
+    #[arg(long = "group", value_enum, value_delimiter = ',')]
+    pub groups: Vec<Group>,
+
     /// Overwrite files that already exist.
     #[arg(long)]
     pub force: bool
@@ -90,7 +96,11 @@ pub struct ToggleArgs {
 pub struct ListArgs {
     /// CI provider; detected from existing files when omitted.
     #[arg(short, long, value_enum)]
-    pub platform: Option<Platform>
+    pub platform: Option<Platform>,
+
+    /// Comma-separated job groups to display; defaults to every group.
+    #[arg(long = "group", value_enum, value_delimiter = ',')]
+    pub groups: Vec<Group>
 }
 
 /// Supported CI providers.

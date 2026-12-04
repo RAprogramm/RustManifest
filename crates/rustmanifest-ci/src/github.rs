@@ -7,7 +7,10 @@ use std::{fmt::Write as _, path::PathBuf};
 
 use masterror::{AppResult, ResultExt as _};
 
-use crate::{catalog, error::CiError, header::GENERATED_HEADER, render};
+use crate::{
+    catalog, context::Context, error::CiError, header::GENERATED_HEADER, manifest::Manifest,
+    render
+};
 
 /// Directory holding generated GitHub Actions workflows.
 pub const JOB_DIR: &str = ".github/workflows";
@@ -133,12 +136,17 @@ jobs:
 /// # Example
 ///
 /// ```
-/// use rustmanifest_ci::github::render_job;
+/// use rustmanifest_ci::{github::render_job, manifest::Manifest};
 ///
-/// assert!(render_job("fmt").unwrap().contains("workflow_call:"));
-/// assert!(render_job("missing").is_err());
+/// let manifest = Manifest::parse("[package]\nname = \"demo\"\n").unwrap();
+/// assert!(
+///     render_job("fmt", &manifest)
+///         .unwrap()
+///         .contains("workflow_call:")
+/// );
+/// assert!(render_job("missing", &manifest).is_err());
 /// ```
-pub fn render_job(job: &str) -> AppResult<String> {
+pub fn render_job(job: &str, manifest: &Manifest) -> AppResult<String> {
     let spec = catalog::find(job).ok_or_else(|| CiError::UnknownJob {
         name: job.to_owned()
     })?;
@@ -158,7 +166,8 @@ pub fn render_job(job: &str) -> AppResult<String> {
         out.push_str("    runs-on: ubuntu-latest\n");
     }
     out.push_str("    steps:\n");
-    out.push_str(&render::github_steps(spec)?);
+    let context = Context::new(manifest, JOB_DIR);
+    out.push_str(&render::github_steps(spec, &context)?);
     Ok(out)
 }
 
@@ -175,9 +184,13 @@ mod tests {
         assert!(text.lines().count() < 40);
     }
 
+    fn manifest() -> crate::manifest::Manifest {
+        crate::manifest::Manifest::parse("[package]\nname = \"demo\"\n").unwrap()
+    }
+
     #[test]
     fn job_workflow_is_reusable_and_pins_actions() {
-        let text = render_job("clippy").unwrap();
+        let text = render_job("clippy", &manifest()).unwrap();
         assert!(text.contains("workflow_call:"));
         assert!(text.contains("cargo clippy"));
         assert!(text.contains("actions/checkout@3d3c42e5"));
@@ -186,10 +199,10 @@ mod tests {
 
     #[test]
     fn nightly_and_matrix_jobs_are_rendered() {
-        let fmt = render_job("fmt").unwrap();
+        let fmt = render_job("fmt", &manifest()).unwrap();
         assert!(fmt.contains("rustup toolchain install nightly"));
         assert!(fmt.contains("rustup component add rustfmt --toolchain nightly"));
-        let test = render_job("test").unwrap();
+        let test = render_job("test", &manifest()).unwrap();
         assert!(test.contains("runs-on: ${{ matrix.os }}"));
         assert!(test.contains("windows-latest"));
     }
@@ -197,7 +210,7 @@ mod tests {
     #[test]
     fn unknown_jobs_are_rejected() {
         assert!(render_main(&["nope"]).is_err());
-        assert!(render_job("nope").is_err());
+        assert!(render_job("nope", &manifest()).is_err());
         assert!(job_path("nope").is_err());
         assert_eq!(marker("fmt"), "  fmt:");
     }

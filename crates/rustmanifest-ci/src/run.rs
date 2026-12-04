@@ -13,9 +13,10 @@ use masterror::{AppResult, ResultExt as _};
 
 use crate::{
     args::{Cli, Command, InitArgs, ListArgs, Platform, ToggleArgs},
-    catalog,
+    catalog::{self, Group},
     error::CiError,
-    files, github, gitlab
+    files, github, gitlab,
+    manifest::Manifest
 };
 
 /// Exit code used for operational failures of the generator.
@@ -49,11 +50,7 @@ pub fn run(cli: &Cli) -> AppResult<ExitCode> {
 }
 
 fn run_init(root: &Path, args: &InitArgs) -> AppResult<ExitCode> {
-    let jobs: Vec<&str> = if args.jobs.is_empty() {
-        catalog::all_ids().collect()
-    } else {
-        args.jobs.iter().map(String::as_str).collect()
-    };
+    let jobs = selected_jobs(&args.jobs, &args.groups)?;
     for job in &jobs {
         if catalog::find(job).is_none() {
             return Err(CiError::UnknownJob {
@@ -62,18 +59,19 @@ fn run_init(root: &Path, args: &InitArgs) -> AppResult<ExitCode> {
             .into());
         }
     }
+    let manifest = Manifest::load(root)?;
     let mut generated: Vec<(PathBuf, String)> = Vec::with_capacity(jobs.len() + 1);
     match args.platform {
         Platform::Github => {
             generated.push((github::main_path(), github::render_main(&jobs)?));
             for job in &jobs {
-                generated.push((github::job_path(job)?, github::render_job(job)?));
+                generated.push((github::job_path(job)?, github::render_job(job, &manifest)?));
             }
         }
         Platform::Gitlab => {
             generated.push((gitlab::main_path(), gitlab::render_main(&jobs)?));
             for job in &jobs {
-                generated.push((gitlab::job_path(job)?, gitlab::render_job(job)?));
+                generated.push((gitlab::job_path(job)?, gitlab::render_job(job, &manifest)?));
             }
         }
     }
@@ -88,6 +86,29 @@ fn run_init(root: &Path, args: &InitArgs) -> AppResult<ExitCode> {
     }
     handle.flush().context("flushing stdout")?;
     Ok(ExitCode::SUCCESS)
+}
+
+fn selected_jobs(jobs: &[String], groups: &[Group]) -> AppResult<Vec<&'static str>> {
+    if jobs.is_empty() && groups.is_empty() {
+        return Ok(catalog::all_ids().collect());
+    }
+    let mut selected = Vec::new();
+    for spec in catalog::JOBS {
+        let by_job = jobs.iter().any(|job| job == spec.id);
+        let by_group = groups.contains(&spec.group);
+        if by_job || by_group {
+            selected.push(spec.id);
+        }
+    }
+    for job in jobs {
+        if catalog::find(job).is_none() {
+            return Err(CiError::UnknownJob {
+                name: job.clone()
+            }
+            .into());
+        }
+    }
+    Ok(selected)
 }
 
 fn run_toggle(root: &Path, args: &ToggleArgs, enable: bool) -> AppResult<ExitCode> {
@@ -131,13 +152,17 @@ fn run_list(root: &Path, args: &ListArgs) -> AppResult<ExitCode> {
     let text = files::read(&path)?;
     let stdout = stdout();
     let mut handle = stdout.lock();
-    for job in catalog::all_ids() {
-        let state = match files::is_enabled(&text, &job_marker(platform, job)) {
+    for spec in catalog::JOBS {
+        if !args.groups.is_empty() && !args.groups.contains(&spec.group) {
+            continue;
+        }
+        let state = match files::is_enabled(&text, &job_marker(platform, spec.id)) {
             Some(true) => "enabled",
             Some(false) => "disabled",
             None => "absent"
         };
-        writeln!(handle, "{job}\t{state}").context("writing output")?;
+        writeln!(handle, "{}\t{}\t{state}", spec.id, spec.group.as_str())
+            .context("writing output")?;
     }
     handle.flush().context("flushing stdout")?;
     Ok(ExitCode::SUCCESS)
@@ -209,5 +234,18 @@ mod tests {
             resolve_platform(dir.path(), Some(Platform::Gitlab)).unwrap(),
             Platform::Gitlab
         );
+    }
+
+    #[test]
+    fn selected_jobs_supports_jobs_and_groups() {
+        use crate::catalog::Group;
+
+        let all = super::selected_jobs(&[], &[]).unwrap();
+        assert_eq!(all.len(), crate::catalog::JOBS.len());
+        let security = super::selected_jobs(&[], &[Group::Security]).unwrap();
+        assert_eq!(security, vec!["audit", "deny"]);
+        let merged = super::selected_jobs(&["fmt".to_owned()], &[Group::Security]).unwrap();
+        assert_eq!(merged, vec!["fmt", "audit", "deny"]);
+        assert!(super::selected_jobs(&["nope".to_owned()], &[]).is_err());
     }
 }
