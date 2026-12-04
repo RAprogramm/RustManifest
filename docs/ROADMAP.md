@@ -16,7 +16,7 @@ Canonical plan for `rustmanifest`. Updated with every phase-completing PR.
 
 Ship a production-grade Rust review engine that:
 
-1. Enforces the methodology in this repository (`README.md`, `STRUCTURE.md`, `code-review-methodology/en/`) as executable rules rather than prose.
+1. Enforces the methodology in this repository (`docs/CODING-RULES.md`, `STRUCTURE.md`, `code-review-methodology/en/`) as executable rules rather than prose.
 2. Exposes those rules to AI-assisted review through MCP — every finding carries a `rustmanifest://` URI pointing to the relevant methodology section, so LLM clients can fetch the rationale on demand.
 3. Does **not** duplicate `clippy`. Where clippy is strictly better (e.g. `unwrap_used`, `panic`), the strategy is tier-3 delegation, not reimplementation.
 

@@ -1,10 +1,12 @@
-<img width="1198" height="798" alt="small_manifest_logo" src="https://github.com/user-attachments/assets/fefa6b97-3857-4e10-b9f2-1e416b3dc0c2" />
+# Rust Code Style Guide
 
 <p align="right">
-  <strong>English</strong> | <a href="./README.ru.md">Русский</a>
+  <strong>English</strong> | <a href="./CODING-RULES.ru.md">Русский</a>
 </p>
 
-> 📍 **Project status and direction:** see [`docs/ROADMAP.md`](./docs/ROADMAP.md) for the canonical phase plan, what is shipped, what is next.
+> Contributor rules for this repository. For the project itself see the
+> [README](../README.md); for the canonical phase plan, shipped features and
+> what is next see [ROADMAP.md](./ROADMAP.md).
 
 <h2>1. Formatting</h2>
 

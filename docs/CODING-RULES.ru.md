@@ -1,8 +1,11 @@
-<h1>Rust Code Style Guide</h1>
+<h1>Руководство по стилю Rust</h1>
 
 <p align="right">
-  <a href="./README.md">English</a> | <strong>Русский</strong>
+  <a href="./CODING-RULES.md">English</a> | <strong>Русский</strong>
 </p>
+
+> Правила для контрибьюторов. О самом проекте — [README](../README.ru.md),
+> о плане фаз и статусе — [ROADMAP.md](./ROADMAP.md).
 
 <h2>1. Форматирование</h2>
 
