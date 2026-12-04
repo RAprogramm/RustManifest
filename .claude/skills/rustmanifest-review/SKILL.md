@@ -100,9 +100,10 @@ map, and the report template: `references/reporting.md`.
 ## Code-backed workflows
 
 Bundled scripts wrap the engine for questions beyond review; each prints
-fact-grounded output the reader can re-verify. Full instructions for each
-live in `references/workflows.md` — read the matching section before first
-use of a script:
+fact-grounded output the reader can re-verify. Full instructions live in
+one file per script under `references/workflows/` — read that script's
+file (and the shared boundaries note in `references/workflows.md`) before
+first use:
 
 - `scripts/blast_radius.py FUNCTION [PATH]` — what breaks if it changes
   (reverse call graph, transitive effects).
@@ -124,8 +125,9 @@ use of a script:
   (`coverage`, `learn`, `report`) or when a flag is unclear.
 - `references/mcp-tools.md` — the MCP tool surface and when to prefer each
   tool over its CLI equivalent.
-- `references/workflows.md` — detailed workflow, reporting, and honesty
-  boundaries for each bundled script.
+- `references/workflows.md` — index of the per-script workflow files plus
+  the honesty boundaries shared by all of them; the per-script files under
+  `references/workflows/` hold the detailed workflow and reporting.
 
 ## Deeper context
 
