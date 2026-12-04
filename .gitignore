@@ -29,3 +29,7 @@ site/book/
 site/src/methodology/
 site/src/reference/
 site/src/roadmap.md
+
+# local tool artifacts
+.task-checklist.md
+resolution.json
