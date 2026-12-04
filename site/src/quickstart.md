@@ -16,8 +16,9 @@ rustmanifest overview src/
 rustmanifest explain RM-SEC-001
 ```
 
-Exit codes: `0` clean, `1` findings present, `2` operational error. In CI
-use `--format sarif` for code scanning or `--format json` for pipelines.
+Exit codes: `0` clean, `1` findings present, `2` operational error, `3`
+question refused because facts are insufficient. In CI use `--format sarif`
+for code scanning or `--format json` for pipelines.
 
 ## Ask the engine questions
 

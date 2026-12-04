@@ -16,8 +16,13 @@ The workspace contains multiple crates with independent SemVer:
 | `rustmanifest-config` | `rustmanifest.toml` shape | Breaking shape → major after deprecation cycle |
 | `rustmanifest-report` | Output formats (JSON, SARIF, TTY) | Adding fields → minor; removing fields → major |
 | `rustmanifest-mcp` | MCP tool surface | Tool surface follows MCP protocol revisions |
-| `rustmanifest-lsp` | LSP server | Follows LSP spec version |
+| `rustmanifest-lsp` | LSP server | Follows LSP spec version; currently skeleton |
 | `rustmanifest-cli` | Command-line interface | Breaking flag changes → major after deprecation cycle |
+| `rustmanifest-ci` | CI generator CLI | Generates per-platform CI configurations |
+| `rustmanifest-eval` | Evaluation harness | Internal evaluation/baseline tooling; not a stable public API |
+| `rustmanifest-learn` | Learning layer API | Interpretable convention learning over behavioral facts |
+| `rustmanifest-resolve` | Resolution overlay CLI/library | Produces name/type resolution overlay for analysis |
+| `rustmanifest-fixture` | Test fixture support | Internal fixture/compiler-settled test support |
 
 The `rustmanifest-cli` binary is the primary user-facing release artifact and follows its own SemVer track.
 

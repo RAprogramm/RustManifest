@@ -43,8 +43,9 @@ rustmanifest overview src/
 rustmanifest explain RM-SEC-001
 ```
 
-Exit codes: `0` clean, `1` findings present, `2` operational error —
-`check` is CI-shaped out of the box (`--format sarif` for code scanning).
+Exit codes: `0` clean, `1` findings present, `2` operational error, `3`
+question refused because facts are insufficient — `check` is CI-shaped out of
+the box (`--format sarif` for code scanning).
 
 ## What the CLI knows
 
@@ -53,6 +54,7 @@ Exit codes: `0` clean, `1` findings present, `2` operational error —
 | `check` | run the rules pack over a path (`--fix`, `--format json/sarif/tty`) |
 | `explain` | full derivation of a rule: severity, tier, rationale URI, excerpt |
 | `overview` | everything the engine knows about a path in one report |
+| `report` | everything the engine knows about the program in one pass |
 | `meaning` | what the program does for an observer outside the process |
 | `ask` | step-by-step effect inference: `ask main net`, `ask load fs` |
 | `facts` | per-function behavioral facts as JSON (reads, writes, calls, effects) |
@@ -60,6 +62,10 @@ Exit codes: `0` clean, `1` findings present, `2` operational error —
 | `prescribe` | the canonical form the rule asks for, and what it buys |
 | `coverage` | how much of the code the fact base actually resolved |
 | `learn` | conventions learned from the codebase itself |
+| `audit` | orchestrate tier-3 external verification tools (`pr` / `nightly` profiles) |
+| `versions` | check version synchronisation across the workspace (`--fix` for `ra_ap` alignment) |
+| `document` | emit the compiler documentation index for the workspace |
+| `resolve` | produce a resolution overlay for type/call-aware analysis |
 
 ## MCP server
 
@@ -95,8 +101,9 @@ re-run.
 
 ## Editors
 
-An LSP server (`rust-manifest`) ships in `crates/rustmanifest-lsp`;
-integrations for VS Code and RustRover live in `editors/`.
+An LSP server (`rust-manifest`) is available in `crates/rustmanifest-lsp`;
+integrations for VS Code and RustRover live in `editors/`. The LSP crate is
+currently a skeleton, so editor support is still evolving.
 
 ## Documentation
 

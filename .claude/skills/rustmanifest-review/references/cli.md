@@ -134,6 +134,46 @@ rustmanifest learn [PATHS]... [--clauses N] [--epochs N] [--seed N]
 Deterministic training (identical seeds yield identical clauses); output is an
 auditable JSON rule list of conventions learned from the codebase itself.
 
+## audit — tier-3 external tool orchestration
+
+```
+rustmanifest audit [PATH] [--profile pr|nightly]
+```
+
+Runs available external verification tools and aggregates their output. `pr`
+profile runs fast checks (clippy, cargo-deny, cargo-audit, cargo-udeps);
+`nightly` adds heavier checks (miri, cargo-careful, cargo-fuzz,
+cargo-semver-checks, cargo-mutants, cargo-hakari). Missing tools are reported,
+not treated as hard failures.
+
+## versions — workspace version synchronisation
+
+```
+rustmanifest versions [PATH] [--fix]
+```
+
+Reports MSRV, toolchain channel, and `ra_ap_*` dependency alignment. With
+`--fix`, aligns `ra_ap_*` versions in the workspace manifest when possible.
+
+## document — compiler documentation index
+
+```
+rustmanifest document [PATH] [--toolchain nightly]
+```
+
+Emits the compiler documentation index for the workspace. Uses a nightly
+toolchain by default because the emitter is unstable. Missing toolchains or
+emitter failures are reported as operational errors.
+
+## resolve — resolution overlay
+
+```
+rustmanifest resolve [PATH] [--out FILE]
+```
+
+Produces a resolution overlay (default `resolution.json` in the workspace root)
+for type/call-aware analysis. Other commands consume it via `--resolution`.
+
 # rustmanifest-ci — CI generator
 
 A separate binary that generates CI configuration from a job catalog; one
