@@ -9,6 +9,13 @@
   "repository": "https://github.com/RAprogramm/RustManifest",
   "license": "MIT",
   "skills": [
-    "./.claude/skills/rustmanifest-review"
+    "./.claude/skills/rustmanifest-review",
+    "./.claude/skills/rustmanifest-blast-radius",
+    "./.claude/skills/rustmanifest-boundary-guard",
+    "./.claude/skills/rustmanifest-intent-radar",
+    "./.claude/skills/rustmanifest-store-auditor",
+    "./.claude/skills/rustmanifest-onboarding-guide",
+    "./.claude/skills/rustmanifest-architecture-archaeologist",
+    "./.claude/skills/rustmanifest-project-knowledge-base"
   ]
 }
