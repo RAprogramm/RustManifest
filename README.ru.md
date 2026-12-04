@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://github.com/RAprogramm/RustManifest/actions/workflows/ci.yml"><img src="https://github.com/RAprogramm/RustManifest/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSES/MIT.txt"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="Лицензия: MIT"></a>
-  <a href="https://ra-programm.github.io/RustManifest/"><img src="https://img.shields.io/badge/docs-GitHub_Pages-blue" alt="Документация"></a>
+  <a href="https://raprogramm.github.io/RustManifest/"><img src="https://img.shields.io/badge/docs-GitHub_Pages-blue" alt="Документация"></a>
 </p>
 
 **Движок ревью Rust, в котором ни одно замечание не является делом вкуса.**
@@ -104,7 +104,7 @@ VS Code и RustRover — в `editors/`.
 - [Дорожная карта и статус](./docs/ROADMAP.md) — план фаз, что готово, что дальше
 - [Методология ревью (EN)](./code-review-methodology/en/INDEX.md) · [методология (RU)](./code-review-methodology/ru/INDEX.md)
 - [Правила для контрибьюторов](./docs/CODING-RULES.ru.md) · [Правила структуры](./STRUCTURE.md)
-- [Сайт документации](https://ra-programm.github.io/RustManifest/)
+- [Сайт документации](https://raprogramm.github.io/RustManifest/)
 
 ## Качество
 

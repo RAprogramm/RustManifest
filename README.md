@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://github.com/RAprogramm/RustManifest/actions/workflows/ci.yml"><img src="https://github.com/RAprogramm/RustManifest/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSES/MIT.txt"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
-  <a href="https://ra-programm.github.io/RustManifest/"><img src="https://img.shields.io/badge/docs-GitHub_Pages-blue" alt="Docs"></a>
+  <a href="https://raprogramm.github.io/RustManifest/"><img src="https://img.shields.io/badge/docs-GitHub_Pages-blue" alt="Docs"></a>
 </p>
 
 **A Rust review engine where no finding is a matter of taste.**
@@ -103,7 +103,7 @@ integrations for VS Code and RustRover live in `editors/`.
 - [Roadmap & status](./docs/ROADMAP.md) — canonical phase plan, what shipped, what is next
 - [Code review methodology (EN)](./code-review-methodology/en/INDEX.md) · [методология (RU)](./code-review-methodology/ru/INDEX.md)
 - [Contributor coding rules](./docs/CODING-RULES.md) · [Structure rules](./STRUCTURE.md)
-- [Documentation site](https://ra-programm.github.io/RustManifest/)
+- [Documentation site](https://raprogramm.github.io/RustManifest/)
 
 ## Quality
 
