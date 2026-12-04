@@ -5,9 +5,7 @@
   },
   "metadata": {
     "description": "Marketplace for the RustManifest review engine",
-    "version": "0.1.0",
-    "repository": "https://github.com/RAprogramm/RustManifest",
-    "homepage": "https://github.com/RAprogramm/RustManifest"
+    "version": "0.1.0"
   },
   "plugins": [
     {
