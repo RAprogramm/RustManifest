@@ -6,9 +6,9 @@
 
 <p align="center">
   <a href="https://github.com/RAprogramm/RustManifest/actions/workflows/ci.yml"><img src="https://github.com/RAprogramm/RustManifest/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/RAprogramm/RustManifest/blob/main/Cargo.toml"><img src="https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2FRAprogramm%2FRustManifest%2Fmain%2FCargo.toml&query=workspace.package.version&label=version&logo=rust&color=blue" alt="Version"></a>
-  <a href="https://github.com/RAprogramm/RustManifest/blob/main/Cargo.toml"><img src="https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2FRAprogramm%2FRustManifest%2Fmain%2FCargo.toml&query=workspace.package.rust-version&label=MSRV&logo=rust&color=blue" alt="MSRV"></a>
-  <a href="https://github.com/RAprogramm/RustManifest/blob/main/Cargo.toml"><img src="https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2FRAprogramm%2FRustManifest%2Fmain%2FCargo.toml&query=workspace.package.license&label=license&color=blue" alt="License"></a>
+  <a href="https://crates.io/crates/rustmanifest-cli"><img src="https://img.shields.io/crates/v/rustmanifest-cli.svg?logo=rust&color=blue" alt="Version"></a>
+  <a href="https://crates.io/crates/rustmanifest-cli"><img src="https://img.shields.io/crates/msrv/rustmanifest-cli?logo=rust&label=MSRV&color=blue" alt="MSRV"></a>
+  <a href="https://crates.io/crates/rustmanifest-cli"><img src="https://img.shields.io/crates/l/rustmanifest-cli?color=blue" alt="License"></a>
   <a href="https://raprogramm.github.io/RustManifest/"><img src="https://img.shields.io/badge/docs-GitHub_Pages-blue" alt="Docs"></a>
 </p>
 
