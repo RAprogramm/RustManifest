@@ -2506,6 +2506,7 @@ dependencies = [
  "clap",
  "masterror",
  "predicates",
+ "rustmanifest-workspace",
  "tempfile",
  "toml",
 ]
@@ -2697,6 +2698,15 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "rustmanifest-workspace"
+version = "0.0.0"
+dependencies = [
+ "masterror",
+ "tempfile",
+ "toml",
 ]
 
 [[package]]

@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 RAprogramm <andrey.rozanov.vl@gmail.com>
+# SPDX-License-Identifier: MIT
+
+[package]
+name = "rustmanifest-workspace"
+description = "Cargo workspace discovery, publishability, and dependency order for rustmanifest tooling."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+readme.workspace = true
+categories = ["development-tools"]
+keywords = ["rust", "cargo", "workspace", "publish", "toposort"]
+
+[dependencies]
+masterror = { workspace = true }
+toml = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+
+[lints]
+workspace = true

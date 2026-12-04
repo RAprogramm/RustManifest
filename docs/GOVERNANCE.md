@@ -23,6 +23,7 @@ The workspace contains multiple crates with independent SemVer:
 | `rustmanifest-learn` | Learning layer API | Interpretable convention learning over behavioral facts |
 | `rustmanifest-resolve` | Resolution overlay CLI/library | Produces name/type resolution overlay for analysis |
 | `rustmanifest-fixture` | Test fixture support | Internal fixture/compiler-settled test support |
+| `rustmanifest-workspace` | Workspace metadata API | Cargo workspace discovery, publishability, and dependency order |
 
 The `rustmanifest-cli` binary is the primary user-facing release artifact and follows its own SemVer track.
 

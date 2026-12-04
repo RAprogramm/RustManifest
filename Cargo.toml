@@ -17,6 +17,7 @@ members = [
   "crates/rustmanifest-learn",
   "crates/rustmanifest-resolve",
   "crates/rustmanifest-fixture",
+  "crates/rustmanifest-workspace",
 ]
 
 [workspace.package]
@@ -37,6 +38,7 @@ rustmanifest-report = { path = "crates/rustmanifest-report", version = "0.0.0" }
 rustmanifest-learn = { path = "crates/rustmanifest-learn", version = "0.0.0" }
 rustmanifest-resolve = { path = "crates/rustmanifest-resolve", version = "0.0.0" }
 rustmanifest-fixture = { path = "crates/rustmanifest-fixture", version = "0.0.0" }
+rustmanifest-workspace = { path = "crates/rustmanifest-workspace", version = "0.0.0" }
 
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

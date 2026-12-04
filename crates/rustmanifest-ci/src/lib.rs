@@ -46,6 +46,8 @@ pub mod manifest;
 pub mod render;
 pub mod run;
 
+pub use rustmanifest_workspace as workspace;
+
 pub use crate::{
     args::{Cli, Command, Platform},
     error::CiError,

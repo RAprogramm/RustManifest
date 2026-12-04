@@ -46,7 +46,9 @@ pub enum Command {
     /// Comment out a job reference in the main workflow file.
     Disable(ToggleArgs),
     /// Print every catalog job with its current state.
-    List(ListArgs)
+    List(ListArgs),
+    /// Print publishable workspace crates in dependency-first order.
+    PublishOrder(PublishOrderArgs)
 }
 
 /// Arguments for `init`.
@@ -102,6 +104,10 @@ pub struct ListArgs {
     #[arg(long = "group", value_enum, value_delimiter = ',')]
     pub groups: Vec<Group>
 }
+
+/// Arguments for `publish-order`.
+#[derive(Debug, Parser)]
+pub struct PublishOrderArgs {}
 
 /// Supported CI providers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]

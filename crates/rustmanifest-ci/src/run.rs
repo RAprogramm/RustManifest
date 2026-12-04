@@ -12,11 +12,12 @@ use std::{
 use masterror::{AppResult, ResultExt as _};
 
 use crate::{
-    args::{Cli, Command, InitArgs, ListArgs, Platform, ToggleArgs},
+    args::{Cli, Command, InitArgs, ListArgs, Platform, PublishOrderArgs, ToggleArgs},
     catalog::{self, Group},
     error::CiError,
     files, github, gitlab,
-    manifest::Manifest
+    manifest::Manifest,
+    workspace
 };
 
 /// Exit code used for operational failures of the generator.
@@ -45,7 +46,8 @@ pub fn run(cli: &Cli) -> AppResult<ExitCode> {
         Command::Init(args) => run_init(root, args),
         Command::Enable(args) => run_toggle(root, args, true),
         Command::Disable(args) => run_toggle(root, args, false),
-        Command::List(args) => run_list(root, args)
+        Command::List(args) => run_list(root, args),
+        Command::PublishOrder(args) => run_publish_order(root, args)
     }
 }
 
@@ -189,6 +191,31 @@ const fn main_path(platform: Platform) -> &'static str {
         Platform::Github => github::MAIN_FILE,
         Platform::Gitlab => gitlab::MAIN_FILE
     }
+}
+
+fn run_publish_order(root: &Path, _args: &PublishOrderArgs) -> AppResult<ExitCode> {
+    let crates = workspace::discover(root)?;
+    let order = workspace::publish_order(&crates)?;
+    let stdout = stdout();
+    let mut handle = stdout.lock();
+    for (idx, krate) in order.iter().enumerate() {
+        writeln!(
+            handle,
+            "{}\t{}\t{}",
+            idx + 1,
+            krate.name,
+            krate.path.display()
+        )
+        .context("writing output")?;
+    }
+    for krate in &crates {
+        if !krate.publish {
+            writeln!(handle, "skip\t{}\t{}", krate.name, krate.path.display())
+                .context("writing output")?;
+        }
+    }
+    handle.flush().context("flushing stdout")?;
+    Ok(ExitCode::SUCCESS)
 }
 
 fn job_marker(platform: Platform, job: &str) -> String {
